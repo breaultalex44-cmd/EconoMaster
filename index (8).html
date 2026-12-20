@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en" class="dark h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EconoMaster: Canada & Global Economic Engine v5.5</title>
+    
+    <!-- PWA Meta Tags & Manifest Link -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#020617">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="EconoMaster">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            900: '#0c4a6e',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'radar-spin': 'spin 4s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="h-full flex flex-col bg-slate-950 text-slate-100 overflow-x-hidden">
+
+    <!-- Loading Screen Overlay -->
+    <div id="loading-screen" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center transition-opacity duration-500">
+        <div class="relative flex items-center justify-center mb-6">
+            <div class="absolute w-20 h-20 rounded-2xl bg-gradient-to-tr from-red-600 to-sky-500 animate-ping opacity-25"></div>
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-red-600 to-sky-500 flex items-center justify-center font-bold text-3xl text-white shadow-xl shadow-sky-500/30 z-10">
+                <span>🍁</span>
+            </div>
+        </div>
+        <h2 class="text-lg font-bold text-slate-100 tracking-tight">EconoMaster Engine v5.5</h2>
+        <p class="text-xs text-slate-400 mt-1">Initializing Sovereign Defense, Trade & Extended Policy Matrix...</p>
+        <div class="w-48 h-1.5 bg-slate-800 rounded-full mt-6 overflow-hidden">
+            <div id="loading-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 w-0 transition-all duration-300"></div>
+        </div>
+    </div>
+
+    <!-- FULL-SCREEN GRAPHIC NUCLEAR DEPLOYMENT OVERLAY CANVAS -->
+    <div id="nuke-deployment-overlay" class="fixed inset-0 z-[100] bg-black hidden select-none overflow-hidden">
+        <!-- Canvas for dynamic missile trajectory, mushroom cloud, shrapnel, and glass cracks -->
+        <canvas id="nuke-canvas" class="w-full h-full block absolute inset-0"></canvas>
+
+        <!-- Top Emergency Cancel / Abort Control Bar -->
+        <div class="absolute top-4 inset-x-0 z-20 flex justify-center items-center pointer-events-auto px-4">
+            <button onclick="abortNuclearDeployment()" class="px-6 py-2.5 bg-rose-600/90 hover:bg-rose-500 text-white font-extrabold rounded-full text-xs sm:text-sm tracking-wider uppercase border-2 border-rose-400 shadow-2xl shadow-rose-900/80 transition active:scale-95 flex items-center gap-2 cursor-pointer backdrop-blur-md">
+                <i class="fa-solid fa-ban text-sm"></i>
+                <span>(Cancel) Abort Sequence</span>
+            </button>
+        </div>
+
+        <!-- HUD Strategic Overlay Info -->
+        <div id="nuke-hud-overlay" class="absolute inset-0 pointer-events-none flex flex-col justify-between p-6 z-10 text-rose-500 font-mono text-xs">
+            <div class="flex justify-between items-start">
+                <div class="bg-black/60 p-3 rounded border border-rose-900/60 backdrop-blur-sm space-y-1">
+                    <div class="flex items-center gap-2 text-rose-400 font-bold">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                        <span id="nuke-hud-title">STRATEGIC WARHEAD DEPLOYMENT</span>
+                    </div>
+                    <div>VECTOR STATUS: <span id="nuke-hud-status" class="text-amber-400 font-bold">MID-FLIGHT TRANSIT</span></div>
+                    <div>ALTITUDE: <span id="nuke-hud-alt">42,000 M</span></div>
+                </div>
+                <div class="bg-black/60 p-3 rounded border border-rose-900/60 backdrop-blur-sm text-right space-y-1">
+                    <div>DEFCON LEVEL: <span class="text-red-500 font-black animate-pulse">1 (NUCLEAR ENGAGEMENT)</span></div>
+                    <div>TARGET LOCK: <span class="text-slate-200">SOVEREIGN COORDINATES</span></div>
+                </div>
+            </div>
+
+            <div id="nuke-warning-banner" class="self-center bg-rose-950/80 border border-rose-600 px-6 py-2 rounded-lg text-rose-200 text-sm sm:text-base font-extrabold tracking-widest uppercase animate-pulse shadow-2xl backdrop-blur-md text-center">
+                ⚠️ WARNING: STRATEGIC ICBM RE-ENTRY DETECTED ⚠️
+            </div>
+
+            <div class="flex justify-between items-end text-[10px] text-rose-400/80">
+                <div>SYSTEM ID: CAN-NORAD-DEFENSE-4</div>
+                <div>SEQUENCE TIMER: <span id="nuke-hud-timer" class="text-white font-bold">10.0s</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER SCREEN MODAL -->
+    <div id="game-over-modal" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border-2 border-rose-600 rounded-2xl max-w-lg w-full p-6 space-y-6 text-center shadow-2xl">
+            <div class="w-16 h-16 rounded-full bg-rose-950 border border-rose-500 mx-auto flex items-center justify-center text-rose-500 text-3xl animate-bounce">
+                <i class="fa-solid fa-skull-crossbones"></i>
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-xl font-black text-rose-500 tracking-wider">GOVERNMENT DISSOLVED // GAME OVER</h3>
+                <p id="game-over-reason" class="text-xs text-slate-300 leading-relaxed">
+                    Voter approval remained at 0% for 4 consecutive quarters. Mass general strikes, legislative deadlock, and a constitutional crisis have forced the dissolution of parliament.
+                </p>
+            </div>
+            <button onclick="resetGameToDefault()" class="w-full py-3 bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white font-bold rounded-xl text-xs transition shadow-lg cursor-pointer">
+                Restart Back to Default Game
+            </button>
+        </div>
+    </div>
+
+    <!-- PORTABLE THUMB TAB SYSTEM MODAL (JSON SAVE / LOAD) -->
+    <div id="thumb-tab-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-slate-100 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-memory text-sky-400"></i> Portable Thumb Tab System (JSON Save)
+                </h3>
+                <button onclick="closeThumbTabModal()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Your game state is automatically remembered across sessions. Use the Portable Thumb Tab system below to export/import JSON save files or forcefully restart.
+            </p>
+            <div class="space-y-2.5">
+                <button onclick="exportGameSave()" class="w-full py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded text-xs transition cursor-pointer flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-download"></i> Export Save File (.json)
+                </button>
+                <label class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded text-xs transition cursor-pointer flex items-center justify-center gap-2 block text-center">
+                    <i class="fa-solid fa-upload"></i> Import Save File (.json)
+                    <input type="file" id="import-save-file" accept=".json" class="hidden" onchange="importGameSave(event)">
+                </label>
+                <button onclick="forceResetGame()" class="w-full py-2 bg-rose-950 hover:bg-rose-900 text-rose-400 border border-rose-800 font-bold rounded text-xs transition cursor-pointer flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-trash-can"></i> Forcefully Reset Game / Wipe Memory
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-14 sm:h-16">
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-red-600 to-sky-500 flex items-center justify-center font-bold text-sm sm:text-xl text-white shadow-lg shadow-sky-500/20 shrink-0">
+                        <span>🍁</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="font-bold text-sm sm:text-lg text-slate-100 tracking-tight">EconoMaster</h1>
+                            <span class="text-[9px] sm:text-xs font-semibold px-1.5 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800/50">v5.5</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 hidden md:block">Canada Sovereign Fiscal, Dynamic FTAs & Defence Engine</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    <div class="flex flex-col text-right">
+                        <span class="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider">Period</span>
+                        <span id="current-quarter-display" class="font-bold text-sky-400 text-xs sm:text-sm">Year 1 - Q1</span>
+                    </div>
+
+                    <div class="bg-slate-800/80 p-1 rounded-lg border border-slate-700 flex items-center">
+                        <button id="advance-btn" onclick="advanceQuarter()" class="px-2.5 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-semibold rounded shadow-md text-xs transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer">
+                            <i class="fa-solid fa-forward text-[10px]"></i>
+                            <span class="hidden xs:inline">Advance</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="bg-slate-900/90 border-t border-slate-800/80 px-2 sm:px-8 overflow-x-auto scrollbar-none">
+            <nav class="flex space-x-1 sm:space-x-6 min-w-max" id="nav-tabs">
+                <button onclick="switchTab('dashboard')" class="tab-btn active px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-chart-line text-sky-400"></i> Dashboard
+                </button>
+                <button onclick="switchTab('spreadsheet')" class="tab-btn px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-table text-emerald-400"></i> Financial Spreadsheet <span class="text-[9px] bg-emerald-950 text-emerald-300 px-1 py-0.2 rounded border border-emerald-800">Dynamic</span>
+                </button>
+                <button onclick="switchTab('policy')" class="tab-btn px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-building-columns text-emerald-400"></i> Finance & Policy <span class="text-[9px] bg-sky-950 text-sky-300 px-1 py-0.2 rounded border border-sky-800">+10 Metrics</span>
+                </button>
+                <button onclick="switchTab('funding')" class="tab-btn px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-hand-holding-dollar text-purple-400"></i> Public Services
+                </button>
+                <button onclick="switchTab('industries')" class="tab-btn px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-industry text-amber-400"></i> Industries & FTAs
+                </button>
+                <button onclick="switchTab('diplomacy')" class="tab-btn px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-globe text-teal-400"></i> UN & Associations
+                </button>
+                <button onclick="switchTab('defense')" class="tab-btn px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-shield-halved text-rose-400"></i> Defence Dept <span class="text-[9px] bg-rose-950 text-rose-300 px-1 py-0.2 rounded border border-rose-800">Missiles & NPT</span>
+                </button>
+                <button onclick="switchTab('news')" class="tab-btn px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-newspaper text-indigo-400"></i> Press Ledger
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Body -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
+
+        <!-- TAB 1: EXECUTIVE DASHBOARD -->
+        <section id="tab-dashboard" class="tab-content space-y-4 sm:space-y-6">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-4">
+                    <div class="text-[11px] font-medium text-slate-400 flex items-center justify-between">
+                        <span>Real GDP ($ CAD)</span>
+                        <i class="fa-solid fa-coins text-sky-400"></i>
+                    </div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="kpi-gdp" class="text-lg sm:text-2xl font-bold text-slate-100">$2.940 T</span>
+                        <span id="kpi-gdp-growth" class="text-[11px] font-semibold text-emerald-400">+2.1%</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-4">
+                    <div class="text-[11px] font-medium text-slate-400 flex items-center justify-between">
+                        <span>CPI Inflation</span>
+                        <i class="fa-solid fa-fire text-amber-400"></i>
+                    </div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="kpi-inflation" class="text-lg sm:text-2xl font-bold text-slate-100">2.4%</span>
+                        <span id="kpi-inflation-status" class="text-[11px] font-semibold text-emerald-400">Target Band</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-4">
+                    <div class="text-[11px] font-medium text-slate-400 flex items-center justify-between">
+                        <span>Unemployment</span>
+                        <i class="fa-solid fa-users text-purple-400"></i>
+                    </div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="kpi-unemployment" class="text-lg sm:text-2xl font-bold text-slate-100">5.8%</span>
+                        <span class="text-[11px] font-semibold text-slate-400">Stable</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-4">
+                    <div class="text-[11px] font-medium text-slate-400 flex items-center justify-between">
+                        <span>BoC Rate & Spread</span>
+                        <i class="fa-solid fa-landmark text-emerald-400"></i>
+                    </div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="kpi-rate" class="text-lg sm:text-2xl font-bold text-slate-100">3.75%</span>
+                        <span id="kpi-bond-spread" class="text-[10px] font-semibold text-sky-400">0 bps</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-4">
+                    <div class="text-[11px] font-medium text-slate-400 flex items-center justify-between">
+                        <span>Debt / Surplus</span>
+                        <i class="fa-solid fa-vault text-rose-400"></i>
+                    </div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="kpi-debt" class="text-base sm:text-xl font-bold text-slate-100">64.2%</span>
+                        <span id="kpi-budget-balance" class="text-[11px] font-semibold text-rose-400">-$32.5B</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-4">
+                    <div class="text-[11px] font-medium text-slate-400 flex items-center justify-between">
+                        <span>Exchange (CAD/USD)</span>
+                        <i class="fa-solid fa-dollar-sign text-emerald-400"></i>
+                    </div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="kpi-fx" class="text-lg sm:text-2xl font-bold text-slate-100">$0.745</span>
+                        <span class="text-[11px] font-semibold text-emerald-400">Floating</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-4">
+                    <div class="text-[11px] font-medium text-slate-400 flex items-center justify-between">
+                        <span>Trade Balance</span>
+                        <i class="fa-solid fa-ship text-sky-400"></i>
+                    </div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="kpi-trade" class="text-lg sm:text-2xl font-bold text-slate-100">+$4.2B</span>
+                        <span class="text-[11px] font-semibold text-emerald-400">Surplus</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 sm:p-4">
+                    <div class="text-[11px] font-medium text-slate-400 flex items-center justify-between">
+                        <span>Voter Approval</span>
+                        <i class="fa-solid fa-square-poll-vertical text-amber-400"></i>
+                    </div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="kpi-approval" class="text-lg sm:text-2xl font-bold text-slate-100">54%</span>
+                        <span class="text-[11px] font-semibold text-emerald-400">Stable</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5">
+                    <h3 class="font-semibold text-slate-200 text-xs sm:text-sm mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-area text-sky-400"></i> Output Growth & CPI Inflation
+                    </h3>
+                    <div class="relative h-56 sm:h-64 w-full">
+                        <canvas id="macroChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5">
+                    <h3 class="font-semibold text-slate-200 text-xs sm:text-sm mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-line text-emerald-400"></i> Bond Yields & Debt-to-GDP
+                    </h3>
+                    <div class="relative h-56 sm:h-64 w-full">
+                        <canvas id="financeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cabinet Advisory Board -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5">
+                <h3 class="font-semibold text-slate-200 text-xs sm:text-sm mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-brain text-purple-400"></i> Canadian Sovereign Cabinet Advisory Board
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                        <span class="font-bold text-sky-400 block mb-1">Fiscal & Structural Levers</span>
+                        <p id="advisor-fiscal" class="text-slate-300 leading-relaxed text-[11px]">10 newly configured fiscal sliders dynamically impact FDI inflows, infrastructure productivity, labor bargaining balance, and R&D capital output.</p>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                        <span class="font-bold text-emerald-400 block mb-1">Bilateral FTAs & Diplomatic Friction</span>
+                        <p class="text-slate-300 leading-relaxed text-[11px]">Ratifying new FTAs requires formal "Request to Sign" submission with randomized diplomatic outcomes biased by Canadian historic alliance scores.</p>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                        <span class="font-bold text-amber-400 block mb-1">DND Strategic Sovereign Shield</span>
+                        <p class="text-slate-300 leading-relaxed text-[11px]">Manage domestic hypersonic and interceptor missile production while ensuring compliance under the Non-Proliferation Treaty (NPT).</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB: FINANCIAL SPREADSHEET (NEWLY ADDED) -->
+        <section id="tab-spreadsheet" class="tab-content hidden space-y-4 sm:space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6 space-y-6">
+                <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div>
+                        <h3 class="font-bold text-slate-100 text-base sm:text-lg flex items-center gap-2">
+                            <i class="fa-solid fa-table text-emerald-400"></i> Sovereign Financial Spreadsheet & Account Balance Engine
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-1">Tracks quarterly earnings, spending, budget deficits, structural deficits, and compound interest (15% base + 7% every 2 years).</p>
+                    </div>
+                    <div class="flex items-center gap-2 bg-slate-950 px-3 py-2 rounded-lg border border-slate-800">
+                        <span class="text-xs text-slate-400">Current Account Balance:</span>
+                        <span id="spreadsheet-account-balance" class="text-sm font-black text-emerald-400">$1,000.0B</span>
+                    </div>
+                </div>
+
+                <!-- Financial Ledger Summary Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+                        <span class="text-[10px] text-slate-400 uppercase font-bold">Total Annual Revenue (Earnings)</span>
+                        <div id="sheet-annual-earnings" class="text-base sm:text-lg font-bold text-emerald-400">$450.0B</div>
+                    </div>
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+                        <span class="text-[10px] text-slate-400 uppercase font-bold">Total Annual Spending</span>
+                        <div id="sheet-annual-spending" class="text-base sm:text-lg font-bold text-rose-400">$485.0B</div>
+                    </div>
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+                        <span class="text-[10px] text-slate-400 uppercase font-bold">Active Structural Deficit</span>
+                        <div id="sheet-structural-deficit" class="text-base sm:text-lg font-bold text-amber-400">$0.0B</div>
+                    </div>
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
+                        <span class="text-[10px] text-slate-400 uppercase font-bold">Structural Interest Rate</span>
+                        <div id="sheet-interest-rate" class="text-base sm:text-lg font-bold text-purple-400">15.0% / qtr</div>
+                    </div>
+                </div>
+
+                <!-- Main Interactive Spreadsheet Table -->
+                <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-900 text-slate-300 border-b border-slate-800 font-bold">
+                                <th class="p-3">Period</th>
+                                <th class="p-3">Earnings (Revenue)</th>
+                                <th class="p-3">Total Spending</th>
+                                <th class="p-3">Quarterly Budget Deficit</th>
+                                <th class="p-3">Structural Deficit Added</th>
+                                <th class="p-3">Structural Interest Accrued</th>
+                                <th class="p-3 text-right">Net Account Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="spreadsheet-table-body" class="divide-y divide-slate-800/60">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs space-y-2 text-slate-300">
+                    <h4 class="font-bold text-emerald-400 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-info"></i> Spreadsheet Calculation Rules
+                    </h4>
+                    <p class="leading-relaxed">
+                        • <strong>Budget Deficit:</strong> Calculated by totaling spending over the course of each quarter up to a year. Any new spending increase within a year is flagged as a budget deficit component.<br>
+                        • <strong>Structural Deficit:</strong> If any specific spending item increases and does not decrease after <strong>2 full years (8 quarters)</strong>, that permanent increase adds to the Structural Deficit.<br>
+                        • <strong>Structural Interest:</strong> Unpaid structural deficits earn <strong>15% interest each quarter</strong>, with an additional <strong>7% added to the quarterly interest rate every 2 years</strong> until bankruptcy is triggered.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: FINANCE & POLICY HUB -->
+        <section id="tab-policy" class="tab-content hidden space-y-4 sm:space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                <!-- Primary Tax Controls -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+                    <div class="border-b border-slate-800 pb-3">
+                        <h3 class="font-bold text-slate-100 text-xs sm:text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-file-invoice-dollar text-emerald-400"></i> Baseline Fiscal & Tax Levers
+                        </h3>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-medium">
+                            <label for="slider-pit" class="text-slate-300">Avg Personal Income Tax Rate</label>
+                            <span id="val-pit" class="text-sky-400 font-bold">22%</span>
+                        </div>
+                        <input type="range" id="slider-pit" min="10" max="45" value="22" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updatePolicies()">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-medium">
+                            <label for="slider-cit" class="text-slate-300">Corporate Income Tax Rate</label>
+                            <span id="val-cit" class="text-sky-400 font-bold">13%</span>
+                        </div>
+                        <input type="range" id="slider-cit" min="5" max="35" value="13" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updatePolicies()">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-medium">
+                            <label for="slider-gst" class="text-slate-300">Federal Sales Tax Rate (GST/HST)</label>
+                            <span id="val-gst" class="text-sky-400 font-bold">5%</span>
+                        </div>
+                        <input type="range" id="slider-gst" min="0" max="15" value="5" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updatePolicies()">
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-medium">
+                            <label for="slider-carbon" class="text-slate-300">Carbon Price ($ / Tonne CAD)</label>
+                            <span id="val-carbon" class="text-sky-400 font-bold">$30</span>
+                        </div>
+                        <input type="range" id="slider-carbon" min="0" max="170" value="30" step="5" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updatePolicies()">
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-800 space-y-3">
+                        <h4 class="text-xs font-bold text-sky-400 uppercase tracking-wider">Monetary & Capital Controls</h4>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <label for="slider-boc-rate" class="text-slate-300">BoC Overnight Rate (%)</label>
+                                <span id="val-boc-rate" class="text-purple-400 font-bold">3.50%</span>
+                            </div>
+                            <input type="range" id="slider-boc-rate" min="0.25" max="12.0" step="0.25" value="3.50" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updatePolicies()">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <label for="slider-reserve" class="text-slate-300">Bank Reserve Ratio (%)</label>
+                                <span id="val-reserve" class="text-purple-400 font-bold">3.0%</span>
+                            </div>
+                            <input type="range" id="slider-reserve" min="1.0" max="10.0" step="0.5" value="3.0" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updatePolicies()">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <label for="slider-capgains" class="text-slate-300">Capital Gains Inclusion (%)</label>
+                                <span id="val-capgains" class="text-sky-400 font-bold">40%</span>
+                            </div>
+                            <input type="range" id="slider-capgains" min="25" max="100" step="5" value="40" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updatePolicies()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 10 NEW CONFIGURABLE METRICS SECTION -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+                    <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-100 text-xs sm:text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-sky-400"></i> 10 New Configurable Sovereign Metrics
+                        </h3>
+                        <span class="text-[10px] text-emerald-400 font-semibold bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">Dynamic Links Active</span>
+                    </div>
+
+                    <div class="space-y-3 text-xs max-h-[520px] overflow-y-auto pr-1">
+                        <!-- Metric 1 -->
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 space-y-1">
+                            <div class="flex justify-between">
+                                <label class="text-slate-200 font-semibold">1. Property Tax Assessment Base (%)</label>
+                                <span id="val-prop-tax" class="text-sky-400 font-bold">1.2%</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400">Tied directly to Municipal Revenue & Real Estate Output.</p>
+                            <input type="range" id="slider-prop-tax" min="0.2" max="4.0" step="0.1" value="1.2" class="w-full h-1.5 bg-slate-800 rounded cursor-pointer" oninput="updatePolicies()">
+                        </div>
+
+                        <!-- Metric 2 -->
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 space-y-1">
+                            <div class="flex justify-between">
+                                <label class="text-slate-200 font-semibold">2. Federal Infrastructure Multiplier (x)</label>
+                                <span id="val-infra-mult" class="text-emerald-400 font-bold">1.4x</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400">Tied to GDP Growth Acceleration & Transport/Construction Output.</p>
+                            <input type="range" id="slider-infra-mult" min="0.8" max="2.5" step="0.1" value="1.4" class="w-full h-1.5 bg-slate-800 rounded cursor-pointer" oninput="updatePolicies()">
+                        </div>
+
+                        <!-- Metric 3 -->
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 space-y-1">
+                            <div class="flex justify-between">
+                                <label class="text-slate-200 font-semibold">3. Clean Energy Investment Tax Credit (%)</label>
+                                <span id="val-clean-itc" class="text-teal-400 font-bold">15%</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400">Tied to Clean Energy Industry output & Capital Outlays.</p>
+                            <input type="range" id="slider-clean-itc" min="0" max="40" step="1" value="15" class="w-full h-1.5 bg-slate-800 rounded cursor-pointer" oninput="updatePolicies()">
+                        </div>
+
+                        <!-- Metric 4 -->
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 space-y-1">
+                            <div class="flex justify-between">
+                                <label class="text-slate-200 font-semibold">4. Resource Royalty & Extraction Surcharge (%)</label>
+                                <span id="val-royalty-rate" class="text-amber-400 font-bold">8.5%</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400">Tied to Oil, Gas, Mining revenue & resource price elasticity.</p>
+                            <input type="range" id="slider-royalty-rate" min="1.0" max="25.0" step="0.5" value="8.5" class="w-full h-1.5 bg-slate-800 rounded cursor-pointer" oninput="updatePolicies()">
+                        </div>
+
+                        <!-- Metric 5 -->
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 space-y-1">
+                            <div class="flex justify-between">
+                                <label class="text-slate-200 font-semibold">5. Wealth Tax on Ultra-High Net Worth (%)</label>
+                                <span id="val-wealth-tax" class="text-rose-400 font-bold">0.5%</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400">Tied to Capital Flight risks, Federal Revenue & Voter Approval.</p>
+                            <input type="range" id="slider-wealth-tax" min="0.0" max="5.0" step="0.25" value="0.5" class="w-full h-1.5 bg-slate-800 rounded cursor-pointer" oninput="updatePolicies()">
+                        </div>
+
+                        <!-- Metric 6 -->
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 space-y-1">
+                            <div class="flex justify-between">
+                                <label class="text-slate-200 font-semibold">6. Bank Transactions Financial Levy (%)</label>
+                                <span id="val-bank-levy" class="text-purple-400 font-bold">0.15%</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400">Tied to Banking Output, Liquidity Velocity & Financial Revenues.</p>
+                            <input type="range" id="slider-bank-levy" min="0.0" max="1.0" step="0.05" value="0.15" class="w-full h-1.5 bg-slate-800 rounded cursor-pointer" oninput="updatePolicies()">
+                        </div>
+
+                        <!-- Metric 7 -->
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 space-y-1">
+                            <div class="flex justify-between">
+                                <label class="text-slate-200 font-semibold">7. Import Tariff Surcharge Base Rate (%)</label>
+                                <span id="val-tariff-base" class="text-indigo-400 font-bold">2.0%</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400">Tied directly to Trade Balances, Import Prices & CPI Inflation.</p>
+                            <input type="range" id="slider-tariff-base" min="0.0" max="15.0" step="0.5" value="2.0" class="w-full h-1.5 bg-slate-800 rounded cursor-pointer" oninput="updatePolicies()">
+                        </div>
+
+                        <!-- Metric 8 -->
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 space-y-1">
+                            <div class="flex justify-between">
+                                <label class="text-slate-200 font-semibold">8. Labor Union Bargaining Power Index</label>
+                                <span id="val-union-power" class="text-sky-400 font-bold">50</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400">Tied to Wage-Push CPI Inflation, Real Purchasing Power & Hiring Costs.</p>
+                            <input type="range" id="slider-union-power" min="10" max="100" step="5" value="50" class="w-full h-1.5 bg-slate-800 rounded cursor-pointer" oninput="updatePolicies()">
+                        </div>
+
+                        <!-- Metric 9 -->
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 space-y-1">
+                            <div class="flex justify-between">
+                                <label class="text-slate-200 font-semibold">9. Federal R&D Innovation Rebate (%)</label>
+                                <span id="val-rd-rebate" class="text-purple-400 font-bold">12%</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400">Tied to Tech/AI Output, Total Factor Productivity & High-Skill Wages.</p>
+                            <input type="range" id="slider-rd-rebate" min="0" max="35" step="1" value="12" class="w-full h-1.5 bg-slate-800 rounded cursor-pointer" oninput="updatePolicies()">
+                        </div>
+
+                        <!-- Metric 10 -->
+                        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 space-y-1">
+                            <div class="flex justify-between">
+                                <label class="text-slate-200 font-semibold">10. FDI Capital Incentive Rate (%)</label>
+                                <span id="val-fdi-incentive" class="text-emerald-400 font-bold">6.0%</span>
+                            </div>
+                            <p class="text-[10px] text-slate-400">Tied to Foreign Direct Investment inflow, Exchange Rate (CAD/USD) & Capital stock.</p>
+                            <input type="range" id="slider-fdi-incentive" min="0.0" max="20.0" step="0.5" value="6.0" class="w-full h-1.5 bg-slate-800 rounded cursor-pointer" oninput="updatePolicies()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: PUBLIC SERVICES & FUNDING -->
+        <section id="tab-funding" class="tab-content hidden space-y-4 sm:space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+                <div class="border-b border-slate-800 pb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                    <div>
+                        <h3 class="font-bold text-slate-100 text-xs sm:text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-hand-holding-dollar text-purple-400"></i> Public Services & Federal Appropriations
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Optimized for fiscal restraint, value for taxpayers, and core infrastructure.</p>
+                    </div>
+                    <div class="text-left sm:text-right">
+                        <span class="text-xs text-slate-400">Total Outlays:</span>
+                        <span id="total-funding-display" class="text-xs sm:text-sm font-bold text-purple-400 ml-1">$310.0B / qtr</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4" id="funding-sliders-container">
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: 15 INDUSTRIES & DYNAMIC FTAS WITH DIPLOMATIC NEGOTIATION -->
+        <section id="tab-industries" class="tab-content hidden space-y-4 sm:space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+                <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                    <h3 class="font-bold text-slate-100 text-xs sm:text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-industry text-amber-400"></i> 15 Canadian Key Industries & Tariff Controls
+                    </h3>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4" id="industry-cards-container">
+                </div>
+            </div>
+
+            <!-- Free Trade Agreements & AI Negotiating Power -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+                    <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-100 text-xs sm:text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-handshake text-sky-400"></i> Dynamic Bilateral Free Trade Agreements (FTAs)
+                        </h3>
+                        <span class="text-[10px] bg-sky-950 text-sky-400 px-2 py-0.5 rounded border border-sky-800">11 Global Possibilities</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Ratification is not instant. Click <strong>"Request to Sign"</strong> to initiate background negotiations with heavy variance based on Canada's historic alliances. Opting out triggers severe economic downturns.</p>
+                    <div class="space-y-3 max-h-[420px] overflow-y-auto pr-1" id="fta-container">
+                        <!-- FTA items populated dynamically -->
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+                    <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-100 text-xs sm:text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-robot text-purple-400"></i> Dynamic AI-Powered Live Negotiating Engine
+                        </h3>
+                        <span id="ai-negotiation-status" class="text-[10px] font-semibold text-emerald-400 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">Ready</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Deploy adaptive neural negotiators featuring unpredictable diplomatic counter-measures to lock in trade concessions.</p>
+                    
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-300">Select Negotiation Target:</span>
+                            <select id="ai-nego-partner" class="bg-slate-900 text-slate-200 border border-slate-700 rounded px-2 py-1 text-xs">
+                                <option value="us">United States (USMCA / Bilateral)</option>
+                                <option value="uk">United Kingdom (UK-Canada FTA)</option>
+                                <option value="eu">European Union (CETA Optimization)</option>
+                                <option value="japan">Japan (CPTPP Partner)</option>
+                                <option value="india">India (Comprehensive Economic Partnership)</option>
+                                <option value="germany">Germany (Industrial Technology Pact)</option>
+                                <option value="australia">Australia (AUKUS & Mineral Alliance)</option>
+                                <option value="africa">AfCFTA Trade Commission</option>
+                                <option value="mercosur">MERCOSUR Trade Council</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-300">Strategy Stance:</span>
+                            <select id="ai-nego-strategy" class="bg-slate-900 text-slate-200 border border-slate-700 rounded px-2 py-1 text-xs">
+                                <option value="aggressive">Aggressive Tariff Elimination</option>
+                                <option value="balanced">Balanced Bilateral Compromise</option>
+                                <option value="resource_swap">Critical Minerals for Tech Access</option>
+                                <option value="unpredictable">Dynamic High-Stakes Gamble</option>
+                            </select>
+                        </div>
+                        <button onclick="runAiNegotiation()" class="w-full py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold rounded text-xs transition shadow cursor-pointer flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-microchip"></i> Execute AI Live Negotiation
+                        </button>
+                    </div>
+
+                    <div id="ai-nego-result" class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs text-slate-300 min-h-[90px] flex items-center justify-center text-center text-slate-400">
+                        AI neural negotiation matrices standing by for sovereign instructions...
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: UN & INTERNATIONAL ASSOCIATIONS -->
+        <section id="tab-diplomacy" class="tab-content hidden space-y-4 sm:space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+                <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                    <h3 class="font-bold text-slate-100 text-xs sm:text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-globe text-teal-400"></i> United Nations & Expanded Associations
+                    </h3>
+                    <span class="text-xs text-slate-400">10 Multilateral Bodies</span>
+                </div>
+                <p class="text-xs text-slate-300">Manage Canada's financial contributions and voting alignment across expanded global bodies, multilateral forums, arctic sovereignty pacts, and security coalitions. Opting out or joining has direct consequences on approval and macro metrics.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="associations-container">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 6: DEFENCE DEPARTMENT -->
+        <section id="tab-defense" class="tab-content hidden space-y-4 sm:space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+                <div class="border-b border-slate-800 pb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                    <div>
+                        <h3 class="font-bold text-slate-100 text-xs sm:text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-shield-halved text-rose-400"></i> Department of National Defence (DND) Command Matrix
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Sovereign defense, missile production, NORAD shield & Treaty Compliance.</p>
+                    </div>
+                    <div class="text-left sm:text-right">
+                        <span class="text-xs text-slate-400">Total Defence Outlay:</span>
+                        <span id="total-defense-display" class="text-xs sm:text-sm font-bold text-rose-400 ml-1">$16.8B / qtr</span>
+                    </div>
+                </div>
+
+                <!-- DND Summary Cards -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
+                        <span class="text-[10px] uppercase text-slate-400 font-bold">Active Force Readiness</span>
+                        <div class="flex items-baseline justify-between">
+                            <span id="dnd-readiness-val" class="text-base sm:text-lg font-bold text-emerald-400">88.4%</span>
+                            <span class="text-[10px] text-slate-400">NATO Standard</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
+                        <span class="text-[10px] uppercase text-slate-400 font-bold">Personnel Level</span>
+                        <div class="flex items-baseline justify-between">
+                            <span id="dnd-personnel-val" class="text-base sm:text-lg font-bold text-sky-400">71,500</span>
+                            <span class="text-[10px] text-slate-400">Troops</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
+                        <span class="text-[10px] uppercase text-slate-400 font-bold">Active Missile Stockpile</span>
+                        <div class="flex items-baseline justify-between">
+                            <span id="dnd-missile-stockpile" class="text-base sm:text-lg font-bold text-amber-400">2,450 Units</span>
+                            <span class="text-[10px] text-slate-400">Domestic</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
+                        <span class="text-[10px] uppercase text-slate-400 font-bold">NPT Compliance Status</span>
+                        <div class="flex items-baseline justify-between">
+                            <span id="npt-status-display" class="text-xs font-bold text-emerald-400">Signatory (Compliant)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Strategic Missile Production & NPT Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+                    <!-- Direct Missile Production Controls -->
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                            <h4 class="text-xs font-bold text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fa-solid fa-rocket"></i> Domestic Direct Missile Production
+                            </h4>
+                            <span class="text-[10px] font-semibold text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded border border-amber-800">Aerospace Linked</span>
+                        </div>
+                        
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <label class="text-slate-300">Guided Interceptor & SAM Production</label>
+                                <span id="val-dnd-interceptor" class="text-amber-400 font-bold">250 / qtr</span>
+                            </div>
+                            <input type="range" id="slider-dnd-interceptor" min="50" max="800" step="25" value="250" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updateDefensePolicy()">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <label class="text-slate-300">Hypersonic / Cruise Missile Munitions</label>
+                                <span id="val-dnd-hypersonic" class="text-amber-400 font-bold">80 / qtr</span>
+                            </div>
+                            <input type="range" id="slider-dnd-hypersonic" min="0" max="400" step="10" value="80" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updateDefensePolicy()">
+                        </div>
+
+                        <p class="text-[10px] text-slate-400 italic">
+                            Direct missile production boosts Canadian Aerospace & Defense industrial output while increasing quarterly maintenance outlays by $0.8B.
+                        </p>
+                    </div>
+
+                    <!-- Non-Proliferation Treaty (NPT) Management -->
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                            <h4 class="text-xs font-bold text-teal-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-contract"></i> Non-Proliferation Treaty (NPT) Stance
+                            </h4>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">
+                            Canada is currently a fully compliant signatory of the Treaty on the Non-Proliferation of Nuclear Weapons (NPT), ensuring high international standing and trade benefits.
+                        </p>
+                        <div class="flex items-center justify-between pt-2">
+                            <button onclick="toggleNptStatus()" id="npt-toggle-btn" class="px-3 py-1.5 rounded text-xs font-bold transition cursor-pointer bg-emerald-950 text-emerald-400 border border-emerald-800 hover:bg-emerald-900">
+                                <i class="fa-solid fa-check-double mr-1"></i> Ratified & Compliant
+                            </button>
+                            <span class="text-[10px] text-slate-400">Toggling impacts UN/IAEA diplomatic approval</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DND Interactive Sliders & Controls -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-4">
+                        <h4 class="text-xs font-bold text-sky-400 uppercase tracking-wider">Personnel & Cyber Readiness</h4>
+                        
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <label class="text-slate-300">Active Duty Personnel Quota</label>
+                                <span id="val-dnd-troops" class="text-sky-400 font-bold">71.5K</span>
+                            </div>
+                            <input type="range" id="slider-dnd-troops" min="50" max="120" step="2.5" value="71.5" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updateDefensePolicy()">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <label class="text-slate-300">Reserve & Militia Funding Support</label>
+                                <span id="val-dnd-reserves" class="text-sky-400 font-bold">$3.2B/qtr</span>
+                            </div>
+                            <input type="range" id="slider-dnd-reserves" min="1.0" max="8.0" step="0.5" value="3.2" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updateDefensePolicy()">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <label class="text-slate-300">Military Cyber Warfare & Intelligence</label>
+                                <span id="val-dnd-cyber" class="text-sky-400 font-bold">$2.5B/qtr</span>
+                            </div>
+                            <input type="range" id="slider-dnd-cyber" min="0.5" max="6.0" step="0.5" value="2.5" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updateDefensePolicy()">
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-4">
+                        <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider">Procurement & NORAD Shield</h4>
+                        
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <label class="text-slate-300">Aerospace (F-35 Lightning II & Drones)</label>
+                                <span id="val-dnd-air" class="text-amber-400 font-bold">$4.8B/qtr</span>
+                            </div>
+                            <input type="range" id="slider-dnd-air" min="1.0" max="15.0" step="0.5" value="4.8" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updateDefensePolicy()">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <label class="text-slate-300">Naval Surface Combatants & Arctic Patrols</label>
+                                <span id="val-dnd-naval" class="text-amber-400 font-bold">$3.6B/qtr</span>
+                            </div>
+                            <input type="range" id="slider-dnd-naval" min="1.0" max="12.0" step="0.5" value="3.6" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updateDefensePolicy()">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <label class="text-slate-300">NORAD & Arctic Radar Infrastructure</label>
+                                <span id="val-dnd-norad" class="text-amber-400 font-bold">$2.1B/qtr</span>
+                            </div>
+                            <input type="range" id="slider-dnd-norad" min="0.5" max="8.0" step="0.5" value="2.1" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" oninput="updateDefensePolicy()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NUCLEAR WEAPONS PROGRAM CONSOLE BANNER -->
+                <div id="nuclear-program-banner" class="relative overflow-hidden bg-gradient-to-r from-purple-950 via-slate-900 to-rose-950 p-5 rounded-xl border border-rose-800/60 shadow-xl cursor-pointer transition hover:border-rose-500 group" onclick="openNuclearModal()">
+                    <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-rose-600/10 rounded-full blur-2xl group-hover:bg-rose-600/20 transition"></div>
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 rounded-xl bg-rose-950 border border-rose-600/50 flex items-center justify-center text-rose-500 text-2xl shrink-0 animate-pulse-slow">
+                                <i class="fa-solid fa-radiation"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h4 class="font-bold text-slate-100 text-sm">Strategic Sovereign Nuclear Deterrent Matrix</h4>
+                                    <span id="nuke-status-badge" class="text-[10px] font-black tracking-widest px-2 py-0.5 rounded bg-rose-600 text-white animate-pulse">CLASSIFIED</span>
+                                </div>
+                                <p id="nuke-status-desc" class="text-xs text-slate-300 mt-1">Initiate Feasibility Analysis, Warhead Fabrication & Strategic Deployment Matrix.</p>
+                            </div>
+                        </div>
+                        <button class="px-4 py-2 bg-rose-600 group-hover:bg-rose-500 text-white font-bold rounded-lg text-xs transition shadow-lg shrink-0 flex items-center gap-2">
+                            <span id="nuke-btn-text">Open Nuclear Console</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <p class="text-slate-300">
+                        <i class="fa-solid fa-circle-info text-sky-400 mr-1"></i> Missile production and defense outlays directly stimulate Canadian high-tech manufacturing and aerospace exports.
+                    </p>
+                    <button onclick="executeDefenseAudit()" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded text-xs transition cursor-pointer shrink-0">
+                        Run Joint Staff Readiness Audit
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 7: PRESS LEDGER -->
+        <section id="tab-news" class="tab-content hidden space-y-4 sm:space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
+                <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                    <h3 class="font-bold text-slate-100 text-xs sm:text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-newspaper text-indigo-400"></i> Global Financial Times & Event Ledger
+                    </h3>
+                    <button onclick="clearNewsLog()" class="text-xs text-slate-400 hover:text-white bg-slate-800 px-2.5 py-1 rounded border border-slate-700 cursor-pointer">Clear Logs</button>
+                </div>
+                <div class="space-y-2.5 max-h-[480px] overflow-y-auto pr-1" id="news-feed-container">
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FULL NUCLEAR PROGRAM MODAL CONSOLE -->
+    <div id="nuclear-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border-2 border-rose-600 rounded-2xl max-w-3xl w-full p-6 space-y-6 relative overflow-hidden shadow-2xl max-h-[90vh] overflow-y-auto">
+            <!-- Animated Hazard Background -->
+            <div class="absolute inset-0 hazard-bg opacity-20 pointer-events-none"></div>
+
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4 relative z-10">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-950 border border-rose-500 flex items-center justify-center text-rose-500 text-xl animate-spin" style="animation-duration: 8s;">
+                        <i class="fa-solid fa-radiation"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-bold text-slate-100 text-base tracking-wide">CANADIAN NUCLEAR PROGRAM CONSOLE</h3>
+                            <span id="nuke-modal-phase-badge" class="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-rose-600 text-white">UNAUTHORIZED</span>
+                        </div>
+                        <p class="text-xs text-rose-400 font-mono">TOP SECRET // DND CLEARANCE LEVEL 5 // WEAPONS OF MASS DESTRUCTION</p>
+                    </div>
+                </div>
+                <button onclick="closeNuclearModal()" class="text-slate-400 hover:text-white text-xl font-bold p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- DYNAMIC UI SCREEN CONTAINER -->
+            <div id="nuclear-console-body" class="relative z-10 space-y-4">
+                <!-- RENDERED DYNAMICALLY VIA JavaScript -->
+            </div>
+
+            <div class="flex justify-end pt-2 border-t border-slate-800 relative z-10">
+                <button onclick="closeNuclearModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-lg text-xs transition cursor-pointer">
+                    Close Console
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-slate-800 py-3 px-4 sm:px-8 mt-auto text-[11px] text-slate-500 flex flex-col sm:flex-row justify-between items-center gap-2">
+        <div>EconoMaster Engine v5.5 &copy; 2026. Canada Sovereign Fiscal, Trade & Defence Simulator.</div>
+        <div class="flex items-center gap-4">
+            <button onclick="openThumbTabModal()" class="px-3 py-1 bg-sky-950 hover:bg-sky-900 text-sky-400 border border-sky-800 rounded text-[11px] font-bold transition cursor-pointer flex items-center gap-1.5">
+                <i class="fa-solid fa-scissors"></i> I want to cut the line
+            </button>
+            <span class="hover:text-slate-300 cursor-pointer" onclick="switchTab('policy')">Policy</span>
+            <span class="hover:text-slate-300 cursor-pointer" onclick="switchTab('defense')">Defence</span>
+            <span class="hover:text-slate-300 cursor-pointer" onclick="switchTab('dashboard')">Dashboard</span>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC & FULL INTEGRATION -->
+    <script src="script.js"></script>
+</body>
+</html>
